@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  markdown-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install markdownlint
+        run: npm install -g markdownlint-cli
+
+      - name: Run markdownlint
+        run: markdownlint README.md || true
+
+      - name: Check for broken links
+        run: |
+          npm install -g markdown-link-check
+          markdown-link-check README.md || true
+
+      - name: Validate no secrets
+        run: |
+          if grep -rE "(password|secret|key|token)\s*[:=]\s*['\"][^'\"]{8,}" . --exclude-dir=.git | grep -v "YOUR_\|example\|placeholder\|noreply"; then
+            echo "Potential secrets found"
+            exit 1
+          fi
+          echo "No obvious secrets found"
